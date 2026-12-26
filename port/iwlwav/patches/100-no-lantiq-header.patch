@@ -1,0 +1,14 @@
+--- a/wireless/driver/mtlk_mmb_drv.c
++++ b/wireless/driver/mtlk_mmb_drv.c
+@@ -35,9 +35,8 @@
+   #include "mtlk_dbg.h"
+ #endif
+ 
+-#if !defined(__i386) && !defined(__x86_64)
+-  #include <asm/mach-lantiq/lantiq.h>
+-#endif
++/* <asm/mach-lantiq/lantiq.h> stood here for everything but x86; this file uses nothing of it,
++ * and targets other than Lantiq MIPS do not have it. */
+ 
+ #define LOG_LOCAL_GID   GID_MMBDRV
+ #define LOG_LOCAL_FID   1

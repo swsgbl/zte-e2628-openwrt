@@ -1,0 +1,2 @@
+# Read-only: which PHYs answer on the MDIO bus, from the U-Boot prompt.
+mii info

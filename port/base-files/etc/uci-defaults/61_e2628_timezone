@@ -1,0 +1,16 @@
+#!/bin/sh
+. /lib/functions.sh
+[ "$(board_name 2>/dev/null)" = "zte,zxhn-e2628" ] || exit 0	# ZXHN E2628 only
+# The vendor firmware of this board is used in CN: show Asia/Shanghai and sync the clock from
+# domestic servers. The host name is the model.
+uci batch <<EOF
+set system.@system[0].hostname='ZXHN-E2628'
+set system.@system[0].zonename='Asia/Shanghai'
+set system.@system[0].timezone='CST-8'
+delete system.ntp.server
+add_list system.ntp.server='ntp.aliyun.com'
+add_list system.ntp.server='ntp1.aliyun.com'
+add_list system.ntp.server='cn.pool.ntp.org'
+commit system
+EOF
+exit 0

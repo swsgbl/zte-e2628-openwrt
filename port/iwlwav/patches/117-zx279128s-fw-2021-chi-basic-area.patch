@@ -1,0 +1,48 @@
+--- a/wireless/shared_mbss_mac/shram.h
++++ b/wireless/shared_mbss_mac/shram.h
+@@ -301,10 +301,12 @@
+    uint32 u32PayloadAddressOffsetInPd;
+    uint32 u32NextPdPointerOffsetInPd;
+    uint32 u32NextPdPointerFieldMask;
++#ifndef CPTCFG_IWLWAV_FW_CHI_2021
+    uint32 u32PdSourceWordOffsetInPd; 	// Offset in words of "pdSource" field in TxPd_t
+    uint32 u32PdSourceFieldMask;	 		// "pdSource" field mask within the given word in TxPd_t 
+    uint32 u32PdSourceFieldShift;		// "pdSource" field bit location within the given word in TxPd_t. This should be used for "shift right" before applying the mask.
+    uint32 u32PdSourceValueToUse;		// The pdSource value of an original (parent) PD. This PD should be used by driver to return the payload address. Other values shouldn't.
++#endif /* (ZXHN E2628, 2026-12-24) the firmware of 2021 has no pd source fields: the number of PDs follows the mask */
+    uint32 u32MaxNumOfAvailablePds;	
+ } __MTLK_PACKED CHI_MEM_PD_POOL;
+ 
+@@ -312,6 +314,14 @@
+ typedef struct
+ {
+     CHI_MEM_AREA_DESC sFifoQ;
++#ifdef CPTCFG_IWLWAV_FW_CHI_2021
++    /* (ZXHN E2628, 2026-12-24) The firmware of 2021 (FW 6.1.2.77) has one more FIFO descriptor here, sDAT,
++     * and no "pd source" fields in the PD pool below. The basic area is 59 words long either way, so the
++     * extensions start at the same place while every ring and pool between is four words further on.
++     * Read from the vendor driver of that firmware (the stock system's mtlk.ko): it logs sFifoQ, sDAT,
++     * sMAN and sDBG and takes the rings from 20 words after the start of the area. */
++    CHI_MEM_AREA_DESC sDAT;
++#endif
+     CHI_MEM_AREA_DESC sMAN;
+     CHI_MEM_AREA_DESC sDBG;
+     CHI_MEM_AREA_DESC sBSS;		
+--- a/wireless/driver/hw_mmb.c
++++ b/wireless/driver/hw_mmb.c
+@@ -4335,12 +4335,15 @@
+         desc->u32NextPdPointerOffsetInPd,
+         desc->u32NextPdPointerFieldMask,
+         desc->u32MaxNumOfAvailablePds);
++#ifndef CPTCFG_IWLWAV_FW_CHI_2021
++    /* (ZXHN E2628, 2026-12-24) the firmware of 2021 has no pd source fields in the PD pool (shram.h) */
+     ILOG0_DSDDDD("Line %u: CHI: %s: PdSourceWordOffsetInPd=0x%x uPdSourceFieldMask=0x%x PdSourceFieldShift=0x%x PdSourceValueToUse=0x%x",
+         line, name,
+         desc->u32PdSourceWordOffsetInPd,
+         desc->u32PdSourceFieldMask,
+         desc->u32PdSourceFieldShift,
+         desc->u32PdSourceValueToUse);
++#endif
+ }
+ 
+ static int

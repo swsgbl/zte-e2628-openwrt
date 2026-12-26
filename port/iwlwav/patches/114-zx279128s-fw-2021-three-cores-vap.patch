@@ -1,0 +1,26 @@
+--- a/wireless/driver/hw_mmb.c
++++ b/wireless/driver/hw_mmb.c
+@@ -5590,7 +5590,10 @@
+   /* Clean values */
+   hw->fw_card_cfg.card_cfg.masterVapIDBand[0] = 0;
+   hw->fw_card_cfg.card_cfg.masterVapIDBand[1] = 0;
++#if MAX_NUM_OF_FW_CORES > FW_CORE3
++  /* (ZXHN E2628, 2026-12-23) masterVapIDBand has one word per lower MAC: only a WAVE700 firmware has a third */
+   hw->fw_card_cfg.card_cfg.masterVapIDBand[2] = 0;
++#endif
+ 
+   for (radio_idx = 0; radio_idx < hw->radio_descr->num_radios; radio_idx++) {
+     radio = __mtlk_hw_wave_radio_get(hw, radio_idx);
+@@ -5607,10 +5610,12 @@
+       hw->fw_card_cfg.card_cfg.masterVapIDBand[0],
+       hw->fw_card_cfg.card_cfg.masterVapIDBand[1]);
+ #ifdef MTLK_WAVE_700
++#if MAX_NUM_OF_FW_CORES > FW_CORE3
+   if (_hw_type_is_gen7(hw)) {
+     ILOG0_D("master vap idx: band2:%u",
+     hw->fw_card_cfg.card_cfg.masterVapIDBand[2]);
+   }
++#endif
+ #endif
+ 
+   return MTLK_ERR_OK;

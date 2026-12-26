@@ -1,0 +1,44 @@
+--- a/wireless/driver/mmb_ops.h
++++ b/wireless/driver/mmb_ops.h
+@@ -13,6 +13,21 @@
+ 
+ #ifndef __MMB_OPS_H__
+ #define __MMB_OPS_H__
++
++/* ZTE ZX279128S (ZXHN E2628, 2026-12-23): on that SoC a read from a PCIe device that is still
++ * outstanding while the L2 cache controller does a maintenance or sync operation deadlocks the bus.
++ * The kernel of that SoC serializes the two: its L2 operations take one spinlock, and drivers take it
++ * around their device reads with outer_io_lock() / outer_io_unlock() (a no-op elsewhere and where the
++ * device tree does not ask for it). Every read of this driver goes through mtlk_raw_readl or mtlk_readl
++ * below. The read of the default branch is the one this driver uses on ARM. */
++#if defined(CONFIG_ARM) && defined(CONFIG_SOC_ZX279128S)
++  #include <asm/outercache.h>
++  #define MTLK_DEVICE_READ_LOCK()      outer_io_lock()
++  #define MTLK_DEVICE_READ_UNLOCK(f)   outer_io_unlock(f)
++#else
++  #define MTLK_DEVICE_READ_LOCK()      ((unsigned long)0)
++  #define MTLK_DEVICE_READ_UNLOCK(f)   do { (void)(f); } while (0)
++#endif
+ 
+ #if defined (CONFIG_MIPS)
+ /* For MIPSes all the readx/writex functions are defined
+@@ -109,7 +124,10 @@
+ static inline uint32
+ mtlk_raw_readl (const volatile void __iomem *addr)
+ {
++  unsigned long flags = MTLK_DEVICE_READ_LOCK();
+   uint32 val = readl(_MMB_OPS_ADDR(addr));
++
++  MTLK_DEVICE_READ_UNLOCK(flags);
+   return cpu_to_le32(val);
+ }
+ #endif
+@@ -128,7 +146,7 @@
+ 
+ #if !defined(MMB_USE_SWAP_IO_OPS)
+ #define mtlk_writel(v, a) writel((v), _MMB_OPS_ADDR(a))
+-#define mtlk_readl(a)     readl(_MMB_OPS_ADDR(a))
++#define mtlk_readl(a)     ({ unsigned long _f = MTLK_DEVICE_READ_LOCK(); uint32 _v = readl(_MMB_OPS_ADDR(a)); MTLK_DEVICE_READ_UNLOCK(_f); _v; })
+ #else
+ #define mtlk_writel(v, a) writel(le32_to_cpu(v), _MMB_OPS_ADDR(a))
+ #define mtlk_readl(a)     cpu_to_le32(readl(_MMB_OPS_ADDR(a)))

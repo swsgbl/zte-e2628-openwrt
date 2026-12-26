@@ -1,0 +1,88 @@
+#!/bin/sh
+# Calibration data of the E2628's Wi-Fi radio for kmod-iwlwav (2026-12-23; any PCI domain after review 14).
+#
+# The driver asks the firmware loader for cal_wlan<n>.bin, the EEPROM image of a card, and for PSD<n>.bin,
+# its power spectral density table (mtlk_psdb.c: "PSD%u.bin"; a missing table is fatal: "Can't load
+# required file ... --> rollback!"). n is twice the card index, and the card index is the number of the
+# PCI domain the radio sits on (mtlk_mmb_drv.c: mtlk_hw_mmb_add_card(..., pci_domain_nr(obj->pdev->bus))):
+# on a board whose radio hangs off the second controller the names are cal_wlan2.bin and PSD2.bin. The
+# stock files are named for one card: the unit's EEPROM image is cal_wlan0.bin and the PSD table is
+# PSD0.bin, so whichever index is asked for, the answer is that file.
+#
+# Neither is a file of the image as the board sees it. The stock system keeps this unit's EEPROM image as
+# the only file of a JFFS2 volume in the "wifi" partition (it mounts the partition at /wlan); the image
+# differs from unit to unit (its calibration data; none of the unit's own addresses was found in the file
+# of the unit looked at, inspect-cal-vs-tag-20261223), so it is read from the partition here and never
+# ships with an image. PSD0.bin is the stock system's psd_all_limit.bin, which is the same on every unit;
+# the build puts it into /lib/firmware.
+#
+# What this script copies lands in the overlay (rootfs_data) and stays there over starts: the EEPROM image
+# under the name asked for, and a copy of PSD0.bin under the name asked for.
+#
+# procd runs this from /etc/hotplug.d/firmware with FIRMWARE set, after the kernel did not find the
+# file in /lib/firmware, and loads what the script puts there (hotplug.json: load-firmware).
+# Every branch that leaves nothing behind says so through syslog (tag e2628-iwlwav-cal).
+[ -e /lib/firmware/$FIRMWARE ] && exit 0
+
+case "$FIRMWARE" in
+cal_wlan[0-9].bin | cal_wlan[0-9][0-9].bin) index=${FIRMWARE#cal_wlan}; index=${index%.bin} ;;
+PSD[0-9].bin | PSD[0-9][0-9].bin) index=${FIRMWARE#PSD}; index=${index%.bin} ;;
+*) exit 0 ;;
+esac
+
+. /lib/functions.sh
+log() { logger -t e2628-iwlwav-cal "$@"; }
+# (review 15b, second pass, 2026-12-23) a board that is not this one says so too: before, this line
+# came before log was defined and left no trace
+[ "$(board_name)" = "zte,zxhn-e2628" ] || { log "not this board ($(board_name)): nothing done for $FIRMWARE"; exit 0; }
+
+case "$FIRMWARE" in
+PSD*.bin)
+	[ -f /lib/firmware/PSD0.bin ] || { log "no /lib/firmware/PSD0.bin to answer $FIRMWARE with"; exit 0; }
+	cp /lib/firmware/PSD0.bin "/lib/firmware/$FIRMWARE" || { log "cannot copy PSD0.bin to /lib/firmware/$FIRMWARE"; exit 0; }
+	log "$FIRMWARE: a copy of PSD0.bin"
+	exit 0 ;;
+esac
+
+# the partition by the name it has in the device tree, not by its number
+part=
+for d in /sys/class/mtd/mtd*; do
+	[ -r "$d/name" ] || continue
+	if [ "$(cat "$d/name")" = "wifi" ]; then
+		part=/dev/mtdblock${d##*mtd}
+		break
+	fi
+done
+[ -n "$part" ] || { log "no partition named wifi, for $FIRMWARE"; exit 0; }
+
+# a private mount point per request: two cards may ask at the same time
+mnt=/tmp/e2628-wifi-part-$index
+out=/lib/firmware/$FIRMWARE
+mkdir -p "$mnt" || { log "cannot make $mnt, for $FIRMWARE"; exit 0; }
+if /bin/busybox mount -t jffs2 -o ro "$part" "$mnt"; then
+	# the file of the name asked for if the partition has it, else the partition's cal_wlan<n>.bin
+	src=
+	for f in "$mnt/$FIRMWARE" "$mnt"/cal_wlan[0-9]*.bin; do
+		if [ -f "$f" ]; then src=$f; break; fi
+	done
+	[ -n "$src" ] && {
+		# (review 15b, second pass) the copy has to succeed and be whole: a half file can start with fc 1b too
+		want=$(wc -c < "$src")
+		if ! cp "$src" "$out"; then
+			rm -f "$out"; log "cannot copy $src to $out"
+		elif [ "$(wc -c < "$out")" != "$want" ]; then
+			rm -f "$out"; log "the copy of $src is not whole ($(wc -c < "$out" 2>/dev/null) of $want bytes); removed"
+		fi
+	}
+	/bin/busybox umount "$mnt" || log "cannot unmount $mnt"
+else
+	log "cannot mount $part (jffs2, read-only) at $mnt, for $FIRMWARE"
+fi
+rmdir "$mnt" 2>/dev/null
+
+# The EEPROM image starts with the driver's executive signature 0x1BFC, stored little-endian
+# (MTLK_EEPROM_EXEC_SIGNATURE). Whatever else came out must not stay, or the next request would
+# be answered with it.
+[ -f "$out" ] || { log "no EEPROM image for $FIRMWARE in the wifi partition"; exit 0; }
+[ "$(hexdump -v -n 2 -e '2/1 "%02x"' "$out")" = "fc1b" ] || { rm -f "$out"; log "the EEPROM image for $FIRMWARE does not start with fc 1b; removed"; exit 0; }
+log "$FIRMWARE read from the wifi partition ($(wc -c < "$out") bytes)"

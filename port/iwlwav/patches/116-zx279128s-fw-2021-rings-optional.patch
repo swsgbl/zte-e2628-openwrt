@@ -1,0 +1,40 @@
+--- a/wireless/driver/hw_mmb.c
++++ b/wireless/driver/hw_mmb.c
+@@ -3823,6 +3823,7 @@
+     VECTOR_AREA_EXTENSION_HEADER *ext_hdr;
+     uint32 ext_id;
+     uint32 data_size;
++    uint32 optional;   /* (ZXHN E2628, 2026-12-23) 1 only for the firmware of 2021 (CPTCFG_IWLWAV_FW_CHI_2021) */
+   };
+ 
+   unsigned i;
+@@ -3863,7 +3864,12 @@
+     {
+       &hw->chi_area.sFlowContolFor4Umt.sHeader,
+       VECTOR_AREA_RINGS_EXTENSION_ID,
+-      sizeof(VECTOR_AREA_FLOW_CONTROL_FOR_4UMT)
++      sizeof(VECTOR_AREA_FLOW_CONTROL_FOR_4UMT),
++#ifdef CPTCFG_IWLWAV_FW_CHI_2021
++      1
++#else
++      0
++#endif
+     },
+   };
+ 
+@@ -3878,6 +3884,15 @@
+                 ext_hdr->u32ExtensionMagic, ext_hdr->u32ExtensionID, ext_hdr->u32ExtensionDataSize);
+ 
+     if (ext_hdr->u32ExtensionMagic != HOST_EXTENSION_MAGIC) {
++      /* (ZXHN E2628, 2026-12-23) the firmware of 2021 writes nothing after the card configuration
++       * extension. The extension of the data-path counters is optional there: its only user, the
++       * DirectConnect data path, is not built for this package, and the addresses stay 0. (Review 17:
++       * a header is taken as not written only when it is zero as a whole.) */
++      if (p_chi_ext->optional && ext_hdr->u32ExtensionMagic == 0 && ext_hdr->u32ExtensionID == 0
++          && ext_hdr->u32ExtensionDataSize == 0) {
++        ILOG0_D("CHI ext ID %d: not written by the firmware, optional - skipped", p_chi_ext->ext_id);
++        continue;
++      }
+       ELOG_DD("Wrong magic 0x%08X for CHI ext ID %d", ext_hdr->u32ExtensionMagic, p_chi_ext->ext_id);
+       /* (ZXHN E2628, 2026-12-23) the loop goes on: one load on the board reports every extension whose
+        * layout differs from the driver's. The function fails as before. */

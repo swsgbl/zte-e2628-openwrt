@@ -1,0 +1,39 @@
+--- a/wireless/shared_mbss_mac/mhi_umi.h
++++ b/wireless/shared_mbss_mac/mhi_umi.h
+@@ -2595,15 +2595,27 @@
+                (((msg_id) << MSG_NUM_OFFSET)  & MSG_NUM_MASK)    \
+                  )
+ 
+-#define UMI_MSG_MAN_REQ(msg_id) 		UM_MSG(MSG_REQ, MSG_TYPE_MAN_REQ, msg_id) // 0x04xx
+-#define UMI_MSG_MAN_CFM(msg_id) 		UM_MSG(MSG_CFM, MSG_TYPE_MAN_REQ, msg_id) // 0x14xx
+-#define UMI_MSG_MAN_IND(msg_id) 		UM_MSG(MSG_IND, MSG_TYPE_MAN_IND, msg_id)
+-#define UMI_MSG_MAN_RES(msg_id) 		UM_MSG(MSG_RES, MSG_TYPE_MAN_IND, msg_id)
+-
+-#define UMI_MSG_DBG_REQ(msg_id) 		UM_MSG(MSG_REQ, MSG_TYPE_DBG_REQ, msg_id)
+-#define UMI_MSG_DBG_CFM(msg_id) 		UM_MSG(MSG_CFM, MSG_TYPE_DBG_REQ, msg_id)
+-#define UMI_MSG_DBG_IND(msg_id) 		UM_MSG(MSG_IND, MSG_TYPE_DBG_IND, msg_id)
+-#define UMI_MSG_DBG_RES(msg_id) 		UM_MSG(MSG_RES, MSG_TYPE_DBG_IND, msg_id)
++/* (ZXHN E2628, 2026-12-24) The firmware of 2021 (FW 6.1.2.77) numbers its management and debug messages
++ * one higher than the firmware of 08.51 from UMI_MAN_SW_RESET_MAC and UMI_DBG_DUT_MSG on (read from the
++ * stock driver of that firmware: it sends 0x040F for the hardware dependent configuration where this
++ * driver sends 0x040E; SET_KEY and SET_WMM_PARAMETERS have the same numbers in both). The lengths of
++ * some messages differ as well and are not changed here. */
++#ifdef CPTCFG_IWLWAV_FW_2021_MSG_IDS
++#define UMI_FW2021_MAN_ID(msg_id)	(((msg_id) >= UMI_MAN_SW_RESET_MAC) ? ((msg_id) + 1) : (msg_id))
++#define UMI_FW2021_DBG_ID(msg_id)	(((msg_id) >= UMI_DBG_DUT_MSG) ? ((msg_id) + 1) : (msg_id))
++#else
++#define UMI_FW2021_MAN_ID(msg_id)	(msg_id)
++#define UMI_FW2021_DBG_ID(msg_id)	(msg_id)
++#endif
++#define UMI_MSG_MAN_REQ(msg_id) 		UM_MSG(MSG_REQ, MSG_TYPE_MAN_REQ, UMI_FW2021_MAN_ID(msg_id)) // 0x04xx
++#define UMI_MSG_MAN_CFM(msg_id) 		UM_MSG(MSG_CFM, MSG_TYPE_MAN_REQ, UMI_FW2021_MAN_ID(msg_id)) // 0x14xx
++#define UMI_MSG_MAN_IND(msg_id) 		UM_MSG(MSG_IND, MSG_TYPE_MAN_IND, UMI_FW2021_MAN_ID(msg_id))
++#define UMI_MSG_MAN_RES(msg_id) 		UM_MSG(MSG_RES, MSG_TYPE_MAN_IND, UMI_FW2021_MAN_ID(msg_id))
++
++#define UMI_MSG_DBG_REQ(msg_id) 		UM_MSG(MSG_REQ, MSG_TYPE_DBG_REQ, UMI_FW2021_DBG_ID(msg_id))
++#define UMI_MSG_DBG_CFM(msg_id) 		UM_MSG(MSG_CFM, MSG_TYPE_DBG_REQ, UMI_FW2021_DBG_ID(msg_id))
++#define UMI_MSG_DBG_IND(msg_id) 		UM_MSG(MSG_IND, MSG_TYPE_DBG_IND, UMI_FW2021_DBG_ID(msg_id))
++#define UMI_MSG_DBG_RES(msg_id) 		UM_MSG(MSG_RES, MSG_TYPE_DBG_IND, UMI_FW2021_DBG_ID(msg_id))
+ 
+ #define UMI_MSG_DAT_REQ(msg_id) 		UM_MSG(MSG_REQ, MSG_TYPE_DAT_REQ, msg_id)
+ #define UMI_MSG_DAT_CFM(msg_id) 		UM_MSG(MSG_CFM, MSG_TYPE_DAT_REQ, msg_id)

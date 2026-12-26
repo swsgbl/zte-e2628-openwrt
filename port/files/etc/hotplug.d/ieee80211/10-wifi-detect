@@ -1,0 +1,27 @@
+#!/bin/sh
+
+# (2026-12-26) The image's /etc/hotplug.d/ieee80211/10-wifi-detect, in place of the one of package wifi-scripts.
+# OpenWrt's own script is the block below without the wait: at a wiphy "add" it makes netifd configure the new
+# radio at once. The vendor driver of this board registers its wiphy at the start of its own module init and
+# calibrates after it; a configuration that lands in between makes the firmware assert and leaves no radio (image
+# 20261226as, 17:31: "FW Error Code GroupID 14, FileID 2, Line: 618"). So: while the driver's module is
+# initialising (/sys/module/mtlk/initstate reads "coming"), wait, at most 30 s. For every other driver the wait
+# ends at once and the script does what OpenWrt's does. At the bound the two commands are NOT run - configuring a
+# driver that did not finish in 30 s is the very thing that fails (review 46, on the kept-layer copy of this
+# script): only a line goes to the log, and netifd's own start or a later "wifi" configures the radios.
+# /sbin/hotplug-call sources this file in a subshell (the image's executable bit is convention, OpenWrt's own is 644):
+# the exit at the bound ends that subshell only; the scripts after it still run.
+
+[ "${ACTION}" = "add" ] && [ -f /etc/board.json ] && {
+	i=0
+	while [ "$(cat /sys/module/mtlk/initstate 2>/dev/null)" = "coming" ] && [ "$i" -lt 30 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+	if [ "$(cat /sys/module/mtlk/initstate 2>/dev/null)" = "coming" ]; then
+		logger -t wifi-detect "the driver is still initialising after $i s: the radios are not configured by this script"
+		exit 1
+	fi
+	/sbin/wifi config
+	ubus call network.wireless retry
+}

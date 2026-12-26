@@ -1,0 +1,15 @@
+# Permanent install, step 3 (E2628-R11): start what was written, from flash, by hand. The bootloader is not
+# involved and the version header is still not written.
+# Needs: --allow-boot --then-script scripts\21-linux-system-readonly.txt --selfcheck-wait 0 --after-seconds 0 --timeout 120
+# Reads the kernel area of slot B (0x2500000, 0x340000 bytes) to 0x42000000 and boots the uImage that sits
+# behind the 32-byte slot marker: bootm 0x42000020 (the vendor bootloader does the same: "Legacy Image at
+# 42020020"). bootm verifies the uImage's checksum itself.
+# The kernel's own command line names the rootfs partition of slot B (/dev/mtdblock7). On its first boot
+# the image formats rootfs_data (the partition behind the version header) as its writable overlay - the
+# first flash write through this kernel. Nothing reboots by itself.
+# Afterwards the image keeps running, without a version header: the next start would be the vendor
+# firmware, which rebuilds slot B after about 30 s. To go on with 32-write-header.txt without that:
+#   reboot-enter --port COMx --allow-boot   (restarts the image and catches U-Boot's 3 s window itself)
+nand read 0x42000000 0x2500000 0x340000
+md 0x42000000 0x40
+bootm 0x42000020

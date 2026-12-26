@@ -1,0 +1,6 @@
+# Permanent install, step 7 (E2628-R11): restart, so that the bootloader itself selects slot B (header
+# written by 32-write-header.txt) and checks the whole slot with its own CRCs before booting it.
+# Needs --allow-boot. Expected on the way: "totalImgNum=2 validImgNum=2", "select = 1",
+# "verify kernel success", "verify fs success", then the OpenWrt kernel on this console.
+# If the header is missing or a CRC is wrong, the bootloader stays with the vendor slot: nothing is lost.
+reset

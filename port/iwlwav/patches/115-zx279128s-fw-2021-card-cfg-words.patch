@@ -1,0 +1,12 @@
+--- a/wireless/driver/hw_mmb_priv.h
++++ b/wireless/driver/hw_mmb_priv.h
+@@ -576,7 +576,8 @@
+ 
+ 
+ typedef union {
+-  uint32 words[7];
++  /* (ZXHN E2628, 2026-12-23) as many words as the structure has - with three cores it is one word shorter */
++  uint32 words[sizeof(VECTOR_AREA_CARD_CONFIGURATION_EXTENSION_DATA) / sizeof(uint32)];
+   VECTOR_AREA_CARD_CONFIGURATION_EXTENSION_DATA card_cfg;
+ } fw_chi_card_cfg_t;
+ 

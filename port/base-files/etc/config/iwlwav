@@ -1,0 +1,18 @@
+# Whether /etc/init.d/iwlwav loads the radio's driver at boot (ZXHN E2628, 2026-12-24).
+# A new image ships with 0: its first boot never depends on the driver. To switch it on:
+#   uci set iwlwav.boot.enabled=1; uci commit iwlwav
+# and to load it now, without a restart:  /etc/init.d/iwlwav start
+# The file /etc/iwlwav.loading is written before every load and removed five minutes after the radio's
+# phy appeared, or at an orderly stop or restart (whatever state the load is in). Is it still there at the
+# next start, the board went down without one while a load was on (it hung, was cut off, or restarted
+# itself). max_tries is how many loads in a row may end that way before the driver is left alone: 1 is
+# the strict value (one unfinished load switches the boot load off); 3 lets a power cut in the first five
+# minutes after a boot cost nothing (a load that hangs every time would need the power cut by hand each
+# time). A load that fails cleanly (no phy) leaves no marker: the next start tries again, in the same
+# boot too. When the driver is not loaded any more:
+#   rm /etc/iwlwav.loading; /etc/init.d/iwlwav start
+# See /usr/share/iwlwav/load.sh.
+
+config boot 'boot'
+	option enabled '0'
+	option max_tries '1'

@@ -1,0 +1,25 @@
+# Permanent install, step 6 (E2628-R11): the version header of slot B - written LAST, once the system was
+# seen running from flash. From here on the bootloader selects slot B at every start (its serial 14 is above
+# the vendor slot's 2) and checks the slot itself with its own CRCs at every boot ("verify kernel success",
+# "verify fs success").
+# Needs: --allow-header --allow-erase --expect-tftp-size 131072 --timeout 600
+# File served: version-header-block.bin, 131072 bytes (0x20000), sha256 a723f760f355eecbb9762278ecd44a63b1b6398cb58a2f388629bd24235765bc
+# (..\..\out\20261226as\split.txt): the 512-byte version header of the package, then 0xFF to the end of the
+# erase block, as the vendor's own header block is laid out (dump of 2026-12-05 at 0x3a20000).
+# Order: ping - download (the tool checks the byte count) - the first 64 bytes on screen - erase the one
+# block - write it - read the whole block back to 0x44000000 (the tool asks bdinfo first: the RAM check) -
+# cmp.b over all 0x20000 bytes (the tool stops unless U-Boot says "Total of 131072 byte(s) were the same") -
+# the first page once more on screen, for the record. That page can be compared with the file's first 2048
+# bytes as a second proof:
+#   py -3.14 -I compare-nand-dump.py (tools/compare) <run log> uart\tftp-root\version-header-block.bin 0x3a20000
+# After this, in a run of its own: scripts\33-reset.txt with --allow-boot.
+setenv ipaddr 192.168.5.1
+setenv serverip 192.168.5.2
+ping 192.168.5.2
+tftp 0x42000000 version-header-block.bin
+md 0x42000000 0x40
+nand erase 0x3a20000 0x20000
+nand write 0x42000000 0x3a20000 0x20000
+nand read 0x44000000 0x3a20000 0x20000
+cmp.b 0x42000000 0x44000000 0x20000
+nand dump 0x3a20000

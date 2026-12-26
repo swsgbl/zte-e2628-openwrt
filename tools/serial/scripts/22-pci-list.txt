@@ -1,0 +1,24 @@
+# Read-only: the PCI bus of the running image (2026-12-23, image 20261226as). The Wi-Fi radio of the
+# ZXHN E2628 is an Intel WAVE600 B0 on the SoC's PCIe: PCI 8086:09d0. PCIe is on in this image; this
+# shows whether the kernel found the controller and the device, before anything is loaded.
+# Usage:  linux-run --port COMx --script scripts\22-pci-list.txt --timeout 60
+# Nothing here writes anything. What to look for (wifi-load-20261223.sh reads it):
+#  - /sys/bus/pci/devices/: the root port (0000:00:00.0) and, behind it, the radio (0000:01:00.0);
+#    a vendor 0x8086 and a device 0x09d0 have to be in the list. -H makes grep print the path of every
+#    file, also when a pattern matches one file only (the driver reads the addresses from these lines);
+#  - the PCI domain of the radio's address (the first group: 0000:01:00.0 is on domain 0): the driver
+#    takes it as the card index and asks for cal_wlan<2 x index>.bin and PSD<2 x index>.bin;
+#  - current_link_speed and resource of every device: whether the link trained, and the BARs;
+#  - dmesg: the controller's and the link's lines (link up), no errors;
+#  - lsmod: cfg80211 and mac80211 (the wireless stack, loaded at boot); no mtlk, no mtlkroot - the
+#    driver is held in /lib/iwlwav and is loaded by hand (23b, 23c);
+#  - /sys/class/ieee80211: empty, or not there yet.
+ls /sys/bus/pci/devices/
+grep -H '' /sys/bus/pci/devices/*/vendor /sys/bus/pci/devices/*/device /sys/bus/pci/devices/*/class
+grep -H '' /sys/bus/pci/devices/*/current_link_speed
+grep -H '' /sys/bus/pci/devices/*/resource
+dmesg | grep -i -E 'pci|pcie|link up|link down'
+lsmod
+ls /sys/class/ieee80211/
+ls /sys/class/net/
+cat /proc/interrupts

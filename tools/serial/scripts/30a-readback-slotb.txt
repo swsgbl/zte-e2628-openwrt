@@ -1,0 +1,14 @@
+# Permanent install, fallback for step 1 (E2628-R11, 2026-12-23): only the read-back and the comparison
+# of slot B, for a run of 30-write-slotb-body.txt that stopped after its 'nand write' (U-Boot's OK was not
+# recognised, or the read-back was refused). Changes nothing; needs no flag.
+# Valid only in the same U-Boot session as the interrupted run: 0x42000000 still has to hold the
+# downloaded slot-body.bin (its byte count and sha256 are in the header of 30-write-slotb-body.txt). After a
+# reset or a power cut run 30 again instead.
+# Usage:  run --script scripts\30a-readback-slotb.txt --timeout 1800
+# Order: the tool sends bdinfo by itself before the read-back (the 0x1520000 bytes at 0x44000000 have to
+# stay 1 MiB below U-Boot's stack) - read the area back - cmp.b over all 0x1520000 bytes (the tool stops
+# unless U-Boot says "Total of 22151168 byte(s) were the same") - the version header of slot B, which is
+# still expected to be all ff.
+nand read 0x44000000 0x2500000 0x1520000
+cmp.b 0x42000000 0x44000000 0x1520000
+nand dump 0x3a20000

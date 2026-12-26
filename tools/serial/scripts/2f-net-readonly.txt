@@ -1,0 +1,15 @@
+# Read-only (2026-12-25 22:40): why the LAN ports have no link on the trial image 20261225ao. The PC's wired
+# adapter is disconnected and Part B stopped at its web check (HTTP 000); script 21 saw no br-lan, lan1 DOWN,
+# netifd running. Only what the tool's whitelist allows; nothing here changes anything. WAN addresses are not asked for.
+cat /proc/uptime
+cat /proc/loadavg
+ps w
+cat /proc/net/dev
+ip link
+ip route
+cat /sys/class/net/lan1/carrier /sys/class/net/lan1/operstate /sys/class/net/lan1/flags
+cat /proc/1527/stat
+sleep 2
+cat /proc/1527/stat
+logread | grep -i -E 'netifd|br-lan|lan1|bridge|device|ubus|procd|rpcd' | tail -n 60
+dmesg | tail -n 30

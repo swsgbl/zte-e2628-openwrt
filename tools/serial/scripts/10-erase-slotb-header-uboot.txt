@@ -1,0 +1,6 @@
+# Un-brick through U-Boot: erase ONLY the slot-B version header (one 128 KiB block at 0x3a20000).
+# After this U-Boot finds only slot A (stock, serial 2) valid and boots it on the next power cycle.
+# This is the fallback if the RAM trial's own header erase does not work.
+# The second line must read all ff afterwards.
+nand erase 0x3a20000 0x20000
+nand dump 0x3a20000

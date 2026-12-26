@@ -1,0 +1,355 @@
+// SPDX-License-Identifier: GPL-2.0-only OR BSD-2-Clause
+
+/*
+ * ZTE ZXHN E2628: Sanechips ZX279128S, 256 MiB DDR, 128 MiB SPI NAND on
+ * the SoC's SPI flash controller, one WAN and three LAN ports on the integrated GbE
+ * PHYs.
+ *
+ * Port map, PHY addresses and the MAC cell were checked against the vendor
+ * system of this model: eth0 is switch port 3 (WAN), eth1..eth3 are ports
+ * 2..0 (LAN, bridged); the vendor kernel's phy_address[] holds 0a 0b 0c 0d;
+ * the base MAC lives at tag + 0x1e.
+ *
+ * No Wi-Fi, LEDs, keys or USB. The first image of this port has to come up
+ * without a serial console, and none of those is needed to reach it.
+ */
+
+/dts-v1/;
+#include "zte/zx279128s.dtsi"
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+#include <dt-bindings/gpio/gpio.h>
+
+/ {
+	model = "ZTE ZXHN E2628";
+	compatible = "zte,zxhn-e2628", "zte,zx279128s";
+
+	aliases {
+		ethernet0 = &gmac;
+		serial0 = &serial0;
+		serial1 = &serial1;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x40000000 0x10000000>;
+	};
+
+};
+
+&gmac {
+	status = "okay";
+};
+
+/* First-boot diagnostic image omits nvmem-cells so GMAC never defers on NAND. */
+&gmac_port0 {
+	label = "lan3";
+	phy-handle = <&phy10>;
+	phy-mode = "internal";
+	status = "okay";
+};
+
+&gmac_port1 {
+	label = "lan2";
+	phy-handle = <&phy11>;
+	phy-mode = "internal";
+	status = "okay";
+};
+
+&gmac_port2 {
+	label = "lan1";
+	phy-handle = <&phy12>;
+	phy-mode = "internal";
+	status = "okay";
+};
+
+&gmac_port3 {
+	label = "wan";
+	phy-handle = <&phy13>;
+	phy-mode = "internal";
+	status = "okay";
+};
+
+&gmac_port4 {
+	status = "disabled";
+};
+
+&serial0 {
+	status = "okay";
+};
+
+&serial1 {
+	status = "okay";
+};
+
+&mdio {
+	status = "okay";
+
+	phy10: ethernet-phy@a {
+		reg = <10>;
+	};
+
+	phy11: ethernet-phy@b {
+		reg = <11>;
+	};
+
+	phy12: ethernet-phy@c {
+		reg = <12>;
+	};
+
+	phy13: ethernet-phy@d {
+		reg = <13>;
+	};
+};
+
+/*
+ * PCIe: the Wi-Fi chip of this board (Intel WAVE600 B0, 8086:09d0) hangs on pcie0. Enabled as in the
+ * ZXHN E2631 board file (same SoC, its MT7916 works this way): the PHY comes from the second handle
+ * of the top CRM below (the one the SoC include names is never instantiated, see the comment there),
+ * and the controller is dma-coherent together with the ACP window, because PCIe masters may only
+ * snoop the CPU caches once the window is on (arch/arm/mach-zte/zx279128s.c opens it from the acp
+ * node before the drivers probe).
+ * The radio's two board lines, on pcie0: reset on gpio3 5 (active low) and enable on gpio3 7 (active
+ * high), named as the E2631 and H3600 board files name them. With them the chip appeared on the bus
+ * (2026-12-23 18:40: "PCIe Gen.1 x1 link up", 8086:09d0 at 0000:01:00.0); without them, on
+ * 2026-12-23 14:49, both controllers said "Phy link never came up". The vendor kernel of this board
+ * toggles the same two pins in its PCIe probe (synopsys_pcie_probe: pin 53 low, 10 ms, high, 200 ms;
+ * pin 55 low, 10 ms, high, 200 ms) for a list of product ids that includes this board's (0x15, read
+ * from the strap pins on 2026-12-23 18:45 by the bit order of zte_get_vid). host_init of the 6.18
+ * driver drives them once, in another order: reset asserted and enable low, 100 ms, reset released
+ * and enable high, 200 ms, before the PHY.
+ */
+&pcie0 {
+	reset-gpios = <&gpio3 5 GPIO_ACTIVE_LOW>;
+	enable-gpios = <&gpio3 7 GPIO_ACTIVE_HIGH>;
+	phys = <&crm1_pcie0_phy>;
+	phy-names = "pcie";
+	dma-coherent;
+	status = "okay";
+};
+
+&pcie1 {
+	phys = <&crm1_pcie1_phy>;
+	phy-names = "pcie";
+	dma-coherent;
+	status = "okay";
+};
+
+&usb {
+	status = "disabled";
+};
+
+&{/soc} {
+
+	/*
+	 * The reboot device cannot be a child of topcrm (clock-controller@94000000):
+	 * clk-zx279128s.c registers that clock with CLK_OF_DECLARE, of_clk_init()
+	 * claims the node and marks it OF_POPULATED, and of_platform_bus_create()
+	 * returns on a populated node before descending, so neither topcrm nor
+	 * any of its children ever becomes a device. Measured on the ZXHN E2631,
+	 * the same SoC, where /sys/bus/platform/drivers/syscon-reboot had no
+	 * device until this second handle existed. syscon binds it, the bus walk
+	 * descends through simple-mfd, and syscon-reboot finds the registers
+	 * through this parent node. Without it there is no restart handler, and
+	 * every reboot of the first boot, the dead-man switch included, ends in
+	 * "Reboot failed -- System halted".
+	 *
+	 * /soc carries no label in the SoC file, so this merges by path.
+	 */
+	crm1: syscon@94000000 {
+		compatible = "syscon", "simple-mfd";
+		reg = <0x94000000 0x1000>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		reboot {
+			compatible = "syscon-reboot";
+			offset = <0x44>;
+			mask = <0x1>;
+			value = <0x1>;
+		};
+
+		/* The two PCIe PHYs. They live here, and not where the SoC include
+		 * puts them, for the same reason as the reboot device above. */
+		crm1_pcie0_phy: phy@0 {
+			compatible = "zte,zx279128s-pcie-phy";
+			reg = <0>;
+			#phy-cells = <0>;
+		};
+
+		crm1_pcie1_phy: phy@1 {
+			compatible = "zte,zx279128s-pcie-phy";
+			reg = <1>;
+			#phy-cells = <0>;
+		};
+	};
+
+	/* The ACP window the machine code opens for coherent PCIe DMA (see &pcie0). */
+	acp@a20000 {
+		compatible = "zte,zx279128s-acp";
+		reg = <0x00a20000 0x100>;
+	};
+};
+
+/*
+ * 128 MiB SPI NAND (FORESEE F35SQA001G) on the SoC's SPI flash controller: spi-zx drives the
+ * controller, mtd/spi-nand the chip - the path the ZXHN E2631 and H3600 use on this SoC. The
+ * vendor tree also lists a Denali node at 0xd80000 as okay, but no chip answers there: on
+ * 2026-12-22 18:45 denali-nand-dt probed that block, timed out and failed with -5, and the
+ * first-boot image then hung the box through its register-level fallback. The ZXHN E2631
+ * project established the same for its board.
+ */
+&spifc {
+	status = "okay";
+
+	flash@0 {
+		compatible = "spi-nand";
+		reg = <0>;
+		spi-max-frequency = <50000000>;
+		spi-rx-bus-width = <2>;
+		spi-tx-bus-width = <1>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			/*
+			 * Physical layout of the chip, as the vendor system
+			 * reports it. Everything the vendor firmware depends
+			 * on is read-only here, so no OpenWrt process can
+			 * erase or write it by mistake. The writable
+			 * partitions in this image are the slot this image
+			 * lives in - kernel2, rootfs, slot1-header - and
+			 * rootfs_data behind it, the overlay of the system
+			 * image. Since 2026-12-25 the two slot partitions are
+			 * writable so that the running system can install the
+			 * next image itself; a writer must erase slot1-header
+			 * first, so that a half-written slot is never started,
+			 * read kernel2 and rootfs back, and write the version
+			 * header last.
+			 */
+
+			partition@0 {
+				label = "bootloader";
+				reg = <0x0000000 0x0100000>;
+				read-only;
+			};
+
+			partition@100000 {
+				label = "tag";
+				reg = <0x0100000 0x0100000>;
+				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					/* Kept for a later image. The first-boot image leaves the
+				 * Ethernet ports without this cell on purpose, so that the
+				 * network never waits for the NAND driver. */
+					macaddr_tag_1e: macaddr@1e {
+						compatible = "mac-base";
+						reg = <0x1e 0x6>;
+						#nvmem-cell-cells = <1>;
+					};
+				};
+			};
+
+			partition@200000 {
+				label = "wifi";
+				reg = <0x0200000 0x0100000>;
+				read-only;
+			};
+
+			partition@300000 {
+				label = "usercfg";
+				reg = <0x0300000 0x0200000>;
+				read-only;
+			};
+
+			partition@500000 {
+				label = "defcfg";
+				reg = <0x0500000 0x0200000>;
+				read-only;
+			};
+
+			/* Vendor slot A: kernel at +0, rootfs at +0x340000,
+			 * version header at +0x1520000. Never written from
+			 * OpenWrt. */
+			partition@700000 {
+				label = "slot0";
+				reg = <0x00700000 0x01e00000>;
+				read-only;
+			};
+
+			/* Slot B, the one this image is installed in. */
+			partition@2500000 {
+				label = "kernel2";
+				reg = <0x02500000 0x00340000>;
+			};
+
+			/* squashfs; the vendor bootloader checksums the whole
+			 * area at every boot, so it is written only by an
+			 * image writer, version header erased first and
+			 * written last (see above). */
+			partition@2840000 {
+				label = "rootfs";
+				reg = <0x02840000 0x011e0000>;
+			};
+
+			partition@3a20000 {
+				label = "slot1-header";
+				reg = <0x03a20000 0x00020000>;
+			};
+
+			/* The overlay of the system image (jffs2). It lies behind
+			 * the area the vendor bootloader checksums, so a write here
+			 * can never make the slot fail its verification. */
+			partition@3a40000 {
+				label = "rootfs_data";
+				reg = <0x03a40000 0x008c0000>;
+			};
+
+			partition@4300000 {
+				label = "free";
+				reg = <0x04300000 0x02c00000>;
+				read-only;
+			};
+
+			partition@6f00000 {
+				label = "cuInformbin";
+				reg = <0x06f00000 0x00500000>;
+				read-only;
+			};
+
+			partition@7400000 {
+				label = "spare";
+				reg = <0x07400000 0x00500000>;
+				read-only;
+			};
+
+			partition@7900000 {
+				label = "cuInformconf";
+				reg = <0x07900000 0x00100000>;
+				read-only;
+			};
+
+			partition@7a00000 {
+				label = "tail";
+				reg = <0x07a00000 0x00600000>;
+				read-only;
+			};
+		};
+	};
+};
+
+/* Serialize PL310 cache maintenance with protected PCIe MMIO reads, as the ZXHN E2631
+ * board file has it; CONFIG_CACHE_L2X0_IO_LOCK=y is in the target config. */
+&l2cc {
+	zte,l2c-io-read-lock;
+};

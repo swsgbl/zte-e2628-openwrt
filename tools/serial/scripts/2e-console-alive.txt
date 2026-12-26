@@ -1,0 +1,4 @@
+# Read-only: is the console alive? (2026-12-23 23:03) After the driver load on image 20261223ag the console's
+# output stopped in the middle of a line, while the board itself answered ping and http. The uptime tells
+# whether the board restarted since its boot at 22:43.
+cat /proc/uptime

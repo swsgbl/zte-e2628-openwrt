@@ -1,0 +1,14 @@
+# E2628 U-Boot triage. Read-only: nothing on the router is changed.
+# Run from the "=> " prompt:  run --port COMx --script 01-triage.txt
+printenv
+version
+nand info
+nand bad
+# slot-A version header and slot-B version header (one 128 KiB erase block each)
+nand dump 0x1c20000
+nand dump 0x3a20000
+# the command list as this U-Boot really has it (43 commands), then the private timer / watchdog
+# block: 0x800620 LOAD, 624 COUNTER, 628 CONTROL (bit 0 = watchdog running), 62c INTCLR,
+# 630 RAWINTSTAT, 634 MASKINTSTAT. The state the stock firmware left shows here.
+help
+md 0x800620 6

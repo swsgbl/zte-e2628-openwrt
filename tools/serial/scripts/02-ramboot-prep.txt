@@ -1,0 +1,12 @@
+# RAM trial, step 1: network setup, download and byte count. Nothing is flashed and nothing is booted.
+# The two setenv lines live in RAM only (this tool never sends saveenv).
+# PC wired NIC must be 192.168.5.2/24; the TFTP server must be running and serving ramboot.uImage.
+# Image 20261222e (build 3, 21:26-21:28), 2942392 bytes, sha256 482d8c0ea6bfb734b6f1b26ef48bcaf9ea50104607c7e780658e4469d075b082
+# (see ..\..\out\20261222e\image-report.txt).
+# Expected: "Bytes transferred = 2942392 (2ce5b8 hex)".
+# This U-Boot has no crc32 command. The image's CRC (header and payload) is checked by U-Boot
+# itself in the next step: bootm prints "Verifying Checksum ... OK" and refuses a bad image.
+setenv ipaddr 192.168.5.1
+setenv serverip 192.168.5.2
+ping 192.168.5.2
+tftp 0x42000000 ramboot.uImage

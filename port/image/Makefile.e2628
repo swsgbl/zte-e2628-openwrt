@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# ZTE ZXHN E2628. Included from image/Makefile just before $(eval $(call BuildImage)).
+#
+# The board DTS lives in ../dts, as on the E2631.
+
+# Slot layout fixed by the vendor bootloader: kernel at slot +0, rootfs at
+# slot +0x340000. 0x340000 is therefore the whole room for the 32-byte slot
+# marker plus the uImage, and an oversized kernel must fail here instead of
+# sliding the rootfs out from under the bootloader.
+define Device/zte_zxhn_e2628
+  DEVICE_VENDOR := ZTE
+  DEVICE_MODEL := ZXHN E2628
+  DEVICE_DTS := zx279128s-zte-zxhn-e2628
+  DEVICE_DTS_DIR := $(TOPDIR)/target/linux/sanechips/dts
+  KERNEL_SIZE := 3328k
+  # Both kernel variants carry the slot marker, and both must fit the kernel
+  # area: the initramfs variant is the one the first on-device boot uses.
+  KERNEL := kernel-bin | append-dtb | uImage none | zte-slot-marker | \
+	check-size $$(KERNEL_SIZE)
+  KERNEL_INITRAMFS := kernel-bin | append-dtb | uImage none | zte-slot-marker | \
+	check-size $$(KERNEL_SIZE)
+  DEVICE_PACKAGES :=
+  IMAGES := sysupgrade.bin
+  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata
+endef
+TARGET_DEVICES += zte_zxhn_e2628

@@ -1,0 +1,29 @@
+#!/bin/sh /etc/rc.common
+# The radio's driver of the ZXHN E2628 at boot (2026-12-24): /usr/share/iwlwav/load.sh, in the background.
+#
+# The driver's two modules lie in /lib/iwlwav, outside /lib/modules, so that kmodloader does not load them
+# (package iwlwav-held): a driver that hung the board could not make an image unbootable. This script loads
+# them when the owner switched it on, and keeps that safety:
+#  - only with  uci get iwlwav.boot.enabled = 1  (/etc/config/iwlwav; a new image ships with 0, so its
+#    first boot never depends on the driver);
+#  - load.sh writes the marker /etc/iwlwav.loading before the load (it says how many loads in a row did
+#    not finish) and removes it five minutes after a phy appeared, or at an orderly stop whatever state
+#    the load is in (stop below); is the marker still there at the next start, the last load did not get
+#    that far: the load is tried again, up to iwlwav.boot.max_tries times in a row, and then not any more (the router
+#    starts without Wi-Fi until the marker is removed by hand).
+# The work is done in the background: the boot is not held up. netifd configures the phy when it appears.
+# Nothing here transmits: an access point comes up only when /etc/config/wireless says so.
+LOAD=${IWLWAV_LOAD:-/usr/share/iwlwav/load.sh}
+START=19
+STOP=89
+
+start() {
+	[ "$(uci -q get iwlwav.boot.enabled)" = 1 ] || return 0
+	IWLWAV_TRIES="$(uci -q get iwlwav.boot.max_tries)" "$LOAD" > /dev/null 2>&1 &
+}
+
+stop() {
+	# an orderly stop with a phy up says that load was good, so its marker goes: without this, a restart
+	# within five minutes after a good load would leave the marker and switch Wi-Fi off at the next start
+	"$LOAD" settled > /dev/null 2>&1
+}

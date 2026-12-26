@@ -1,0 +1,30 @@
+# Permanent install, step 1 (E2628-R11): write the kernel and rootfs area of slot B - NOT the version header.
+# Until script 32 writes the header, the bootloader never selects slot B: every start is the vendor system
+# (which rebuilds slot B about 30 s after its boot - so do not let it start between 30 and 32).
+# Premise, seen in 00-triage-install.txt first: 'nand dump 0x3a20000' is all ff (otherwise the vendor system
+# has rebuilt slot B with its header: step 0, 10-erase-slotb-header-uboot.txt, and look again), 'nand bad'
+# lists nothing, and bdinfo put the code at 0x4ff83000 with the stack below it (as on 2026-12-23).
+# Needs: --allow-flash --expect-tftp-size 22151168 --timeout 1800
+# File served: slot-body.bin, 22151168 bytes (0x1520000), sha256 a4813e189a37adc5fc55c07e099b2ea149459125f91ed62b4f4f240485b1307e
+# (..\..\out\20261226as\split.txt). Image 20261226as: kernel 2859195 bytes, squashfs 6086654 bytes, serial 14.
+# The two setenv lines live in RAM only (this tool never sends saveenv).
+# Order: ping - the tool sends bdinfo by itself and reads where U-Boot's stack starts (a download that
+# would come within 1 MiB of it is refused before it starts) - download (the tool checks the byte count)
+# - the first 64 bytes on screen - the chip and its bad blocks (the tool stops if U-Boot lists one: a
+# write would skip it and shift everything behind) - erase 169 blocks 0x2500000..0x3a20000 - write -
+# read the area back to 0x44000000 - cmp.b over all 0x1520000 bytes (the tool stops unless U-Boot says
+# "Total of 22151168 byte(s) were the same").
+# A power cut during the erase or the write loses only slot B's content; the vendor system rebuilds it.
+# If the run stops after the write (no OK seen, or the read-back refused) and U-Boot is still at its prompt
+# with the download still in RAM: 30a-readback-slotb.txt does the read-back and the comparison alone.
+setenv ipaddr 192.168.5.1
+setenv serverip 192.168.5.2
+ping 192.168.5.2
+tftp 0x42000000 slot-body.bin
+md 0x42000000 0x40
+nand info
+nand bad
+nand erase 0x2500000 0x1520000
+nand write 0x42000000 0x2500000 0x1520000
+nand read 0x44000000 0x2500000 0x1520000
+cmp.b 0x42000000 0x44000000 0x1520000

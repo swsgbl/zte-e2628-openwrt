@@ -1,0 +1,17 @@
+--- a/wireless/shared_mbss_mac/shram.h
++++ b/wireless/shared_mbss_mac/shram.h
+@@ -381,7 +381,14 @@
+ 
+ #define MAX_NUM_OF_FW_CORES_G6 (3)
+ #define MAX_NUM_OF_FW_CORES_G7 (4)
++#ifdef CPTCFG_IWLWAV_FW_CORES_G6
++/* (ZXHN E2628, 2026-12-23) The WAVE600 B0 firmware of that board is from 2021 (FW 6.1.2.77) and lays the
++ * shared memory out for three cores (LMAC0, LMAC1, UMAC) everywhere; AVM's firmware of 08.51 uses four
++ * (WAVE700's LMAC2 included). The package Makefile selects the layout of three cores for that board. */
++#define MAX_NUM_OF_FW_CORES    MAX_NUM_OF_FW_CORES_G6
++#else
+ #define MAX_NUM_OF_FW_CORES    MAX_NUM_OF_FW_CORES_G7
++#endif
+ 
+ typedef struct
+ { 

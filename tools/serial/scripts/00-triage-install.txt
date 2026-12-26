@@ -1,0 +1,47 @@
+# Read-only triage before the permanent install (E2628-R11, 2026-12-23). Needs no flag.
+# Usage:  run --port COMx --script scripts\00-triage-install.txt --timeout 120
+# Nothing here changes the router. What to look for:
+#  - bdinfo: keep the whole output in the record. The tool reads 'sp start' and 'relocaddr' from it before
+#    every transfer into RAM (the RAM check); the other values say where U-Boot's own area begins. The tool
+#    refuses every large transfer unless relocaddr is 0x4ff83000 and the stack is below it (the values of
+#    this board, 2026-12-23: the code at the top of the RAM, 4 MiB of heap and data below it, the stack top
+#    at 0x4f542f30).
+#  - nand dump 0x3a20000 - the version header of slot B. All ff: nothing to do. Anything else: the
+#    vendor system rebuilt slot B together with its header since 2026-12-22 - erase it first
+#    (10-erase-slotb-header-uboot.txt, --allow-erase, after the user's yes) and read this page again.
+#  - nand dump 0x2500000 against nand dump 0x700000 - the first page of slot B against slot A. Equal
+#    means slot B holds the vendor's copy (its system rebuilds the slot about 30 s after its boot).
+#  - nand dump 0x1c20000 - the version header of slot A, the vendor's slot (0x700000 + 0x1520000; review
+#    12). It is the only way back when slot B is not started, so it is read before slot B is touched:
+#    it has to be a header with a valid CRC1 for 0x700000, not blank (analyze-triage-20261223.py).
+#  - nand dump 0x3a40000 - the overlay partition: all ff means it is still empty (script 30b proves it
+#    over the whole partition).
+#  - nand dump 0xc0000 - U-Boot's environment block, which U-Boot itself wrote on 2026-12-22 (the only
+#    block on this chip written by U-Boot that is known). Script 21 shows the same page read by our
+#    kernel (hexdump -s 786432 /dev/mtd0ro): equal bytes mean our kernel reads what U-Boot writes.
+#  - nand dump 0x100000 - the first page of the "tag" partition. At offset 0x1e of that page the factory
+#    wrote the base MAC address of the unit (the address on the label), which the image gives to the LAN
+#    bridge and the WAN port (02_network, tag_mac 0x1e). Six bytes there that are not a unicast address:
+#    the image has to be changed before slot B is written. The page holds device-unique data: it stays
+#    in the local log.
+#  - nand read 0x44000000 0x3a40000 0x1000 - the first transfer of this session: it makes the tool run
+#    its RAM check (bdinfo) and shows how this U-Boot answers a nand read. Read-only.
+#  - nand bad (the last line, so that a stop here hides none of the pages above): no block may be listed
+#    - a write would skip it and shift everything behind it.
+#  - printenv: autostart must not be yes (the tool refuses tftp then). ipaddr and serverip are set in
+#    RAM by the write scripts.
+#  - the boot log before this script: no "bad CRC" and no "Default environment" - that would mean U-Boot
+#    did not read back the environment block it wrote itself on 2026-12-22.
+bdinfo
+nand info
+nand dump 0x3a20000
+nand dump 0x2500000
+nand dump 0x700000
+nand dump 0x1c20000
+nand dump 0x3a40000
+nand dump 0xc0000
+nand dump 0x100000
+help nand
+printenv
+nand read 0x44000000 0x3a40000 0x1000
+nand bad

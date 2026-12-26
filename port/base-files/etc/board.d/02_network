@@ -1,0 +1,51 @@
+#!/bin/sh
+
+. /lib/functions/uci-defaults.sh
+
+# tag_mac <offset>: the 6 bytes at <offset> of the partition named "tag", as aa:bb:cc:dd:ee:ff
+# (only a unicast address is returned); nothing when the partition cannot be read
+tag_mac() {
+	local d n="" mac
+	for d in /sys/class/mtd/mtd[0-9]*; do
+		[ "$(cat "$d/name" 2>/dev/null)" = "tag" ] && n="${d##*/mtd}"
+	done
+	[ -n "$n" ] && [ -e "/dev/mtd${n}ro" ] || return 0
+	mac=$(hexdump -s "$1" -n 6 -v -e '5/1 "%02x:" 1/1 "%02x"' "/dev/mtd${n}ro")
+	case "$mac" in
+	[0-9a-f][02468ace]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]) echo "$mac" ;;
+	esac
+}
+
+board_config_update
+
+board=$(board_name)
+
+case "$board" in
+zte,zxhn-e2631)
+	# Panel wiring read off the vendor system (/proc/capability/ethernetmac):
+	# the WAN uplink is on its own internal PHY, the three LAN ports follow.
+	# Keep a fresh LAN out of the common 192.168.1.0/24 uplink subnet.
+	ucidef_set_interface lan device "lan1 lan2 lan3" ipaddr "192.168.50.1"
+	ucidef_set_interface_wan "wan"
+	;;
+zte,zxhn-e2628)
+	# Same panel wiring as the E2631 (/proc/capability/ethernetmac of the
+	# vendor system: eth0 is the WAN uplink, eth1..eth3 are the LAN ports).
+	# The LAN address is the one the vendor firmware of this box uses, so
+	# the management client reaches the first boot without reconfiguring.
+	# The vendor system gives its bridge and all four ports the base MAC that
+	# the factory wrote at offset 0x1e of the "tag" partition - the address
+	# on the label. The LAN bridge and the WAN port get it here; when it
+	# cannot be read they keep the random addresses of the driver.
+	base_mac=$(tag_mac 0x1e)
+	ucidef_set_interface lan device "lan1 lan2 lan3" ipaddr "192.168.5.1" ${base_mac:+macaddr "$base_mac"}
+	ucidef_set_interface wan device "wan" ${base_mac:+macaddr "$base_mac"}
+	;;
+*)
+	ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 lan4" "wan"
+	;;
+esac
+
+board_config_flush
+
+exit 0

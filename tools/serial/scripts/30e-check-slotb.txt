@@ -1,0 +1,11 @@
+# Read-only, between Part A and the trial start (2026-12-23, review 13): the two pages that say slot B is
+# still what Part A left. The version header of slot B (0x3a20000) has to be blank (erased), and the
+# first page of slot B (0x2500000) has to be the first page of the image that is about to be booted
+# (slot-body.bin: the slot marker and the start of the kernel). If the vendor firmware ran in between it
+# rebuilt slot B and its version header about 30 s after its start: then Part A has to be run again first.
+# flash-part-b-20261223.sh compares both (analyze-triage-20261223.py --erased 0x3a20000, and
+# compare-nand-dump.py with slot-body.bin at 0x2500000).
+# Usage:  run --port COMx --script scripts\30e-check-slotb.txt --timeout 120
+# Nothing here writes anything.
+nand dump 0x3a20000
+nand dump 0x2500000

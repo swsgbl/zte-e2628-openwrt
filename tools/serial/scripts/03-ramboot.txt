@@ -1,0 +1,12 @@
+# RAM trial, step 2: same as 02-ramboot-prep.txt, then boot the image from RAM.
+# Image 20261222e (build 3), sha256 482d8c0ea6bfb734b6f1b26ef48bcaf9ea50104607c7e780658e4469d075b082
+# (what the TFTP server hands out; see ..\..\out\20261222e\image-report.txt).
+# Needs --allow-boot --expect-tftp-size 2942392. Nothing is flashed by U-Boot.
+# bootm verifies the image checksum itself and refuses to boot a bad one ("Bad Data CRC").
+# (The image itself is the "first boot" initramfs: it erases the slot-B version header through
+#  the kernel's SPI NAND driver and arms a 900 s dead-man reboot. See the records.)
+setenv ipaddr 192.168.5.1
+setenv serverip 192.168.5.2
+ping 192.168.5.2
+tftp 0x42000000 ramboot.uImage
+bootm 0x42000000

@@ -1,0 +1,46 @@
+# Read-only checks inside the first-boot image, for the minutes after the RAM trial boots.
+# Usage:  run --port COMx --script scripts\03-ramboot.txt --allow-boot --expect-tftp-size <bytes> --then-script scripts\20-linux-readonly.txt
+# The tool presses Enter when the image asks, the login is automatic (root, no password), and
+# it waits for each line to finish. Nothing here writes flash, a file or a setting.
+# (The image itself has erased the slot-B version header before this runs: one block, through
+#  the kernel's SPI NAND driver. Its log is /tmp/e2628-oneshot.log, read below.)
+# The image's dead-man reboots the box 900 s after boot, so run this right after 03-ramboot.txt.
+# A line that fails (status 1) is information too: a missing file or device means that part
+# of the image did not come up.
+cat /proc/version
+uname -a
+cat /proc/cmdline
+cat /proc/mtd
+cat /tmp/e2628-oneshot.log
+cat /tmp/e2628-trial.log
+# the SPI NAND probe and what the kernel made of the chip (denali only to show that it is gone)
+dmesg | grep -i -E 'denali|nand|spinand|spi|ecc|bad block|mtd:|mdio|phy|zx279128|92000000|cma|Memory:|reboot|syscon|cpu1|Brought up'
+cat /proc/meminfo | head -n 5
+grep -i cma /proc/meminfo
+# every partition the kernel made, with its offset and flags (a glob stands where a shell
+# variable would; each line carries its own path; the empty pattern matches every line). mtd0 to
+# mtd9, then mtd10 and up.
+grep '' /sys/class/mtd/mtd[0-9]/name /sys/class/mtd/mtd[0-9]/offset /sys/class/mtd/mtd[0-9]/size /sys/class/mtd/mtd[0-9]/erasesize /sys/class/mtd/mtd[0-9]/flags
+grep '' /sys/class/mtd/mtd1[0-9]/name /sys/class/mtd/mtd1[0-9]/offset /sys/class/mtd/mtd1[0-9]/size /sys/class/mtd/mtd1[0-9]/erasesize /sys/class/mtd/mtd1[0-9]/flags
+# the slot-B version header (expected blank after the erase; its old content is in the records),
+# and two regions whose first bytes are known from the U-Boot dumps of 20:20: the bootloader's
+# first page, and slot A's kernel (ZTE prefix, uImage magic at 0x20). Read-only nodes.
+hexdump -n 512 -C /dev/mtd8ro
+hexdump -n 64 -C /dev/mtd0ro
+hexdump -n 64 -C /dev/mtd5ro
+ip addr show
+cat /sys/class/net/eth0/operstate
+cat /sys/class/net/eth0/address
+cat /sys/class/net/eth0/carrier
+# the restart handler: a bound device under the driver means a software reboot will really reboot
+ls /sys/bus/platform/drivers/syscon-reboot
+# serial receive: the interrupt counts, the driver's line counters (the file under /proc/tty/driver
+# that carries the driver's name, ttyAMA), and which SysRq keys the kernel allows
+cat /proc/interrupts
+cat /proc/tty/driver/ttyAMA
+cat /proc/sys/kernel/sysrq
+logread | tail -n 60
+dmesg | tail -n 120
+# the two hardware registers last: 0x94000000 = top clock enables, 0x9a100004 = MDIO divider
+devmem 0x94000000
+devmem 0x9a100004

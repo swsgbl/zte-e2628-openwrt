@@ -1,0 +1,130 @@
+--- a/wireless/driver/hw_mmb.c
++++ b/wireless/driver/hw_mmb.c
+@@ -631,6 +631,23 @@
+ #define _mtlk_mmb_memcpy_toio(to, from, count) \
+         _mtlk_mmb_memcpy_toio_swap(to, from, count, FALSE)
+ 
++/*
++ * ZTE ZX279128S hosts (ZXHN E2628, 2026-12-23): the stock driver of that board completes every firmware
++ * word before the next: a store barrier and the outer cache sync, then the write. This is that sequence;
++ * the kernel of the SoC exports the sync for modules. On other hosts nothing is done between the writes.
++ */
++#if defined(CONFIG_ARM) && defined(CONFIG_SOC_ZX279128S)
++  #include <asm/barrier.h>
++  extern void zx279128s_outer_cache_sync(void);
++  #define MTLK_DEVICE_WRITE_SYNC() \
++    do {                            \
++      dsb(st);                      \
++      zx279128s_outer_cache_sync(); \
++    } while (0)
++#else
++  #define MTLK_DEVICE_WRITE_SYNC()  do { } while (0)
++#endif
++
+ static __INLINE int
+ _mtlk_mmb_memcpy_toio_swap (void *to, const void *from, uint32 count, BOOL swap)
+ {
+@@ -638,22 +655,24 @@
+   MTLK_ASSERT(NULL != from);
+ 
+   if ((((mtlk_handle_t)to | (mtlk_handle_t)from | count) & 0x3) == 0) {
+-    if (swap) {
+-      while (count) {
+-        mtlk_raw_writel(bswap_32(*(uint32 *)from), to);
+-        from   = ((uint8 *)from) + 4;
+-        to     = ((uint8 *)to) + 4;
+-        count -= 4;
++    uint8       *dst  = (uint8 *)to;
++    const uint8 *src  = (const uint8 *)from;
++    uint32       left = count;
++
++    while (left) {
++      uint32 word = *(uint32 *)src;
++
++      if (swap) {
++        word = bswap_32(word);
+       }
+-    }
+-    else {
+-      while (count) {
+-        mtlk_raw_writel(*(uint32 *)from, to);
+-        from   = ((uint8 *)from) + 4;
+-        to     = ((uint8 *)to) + 4;
+-        count -= 4;
+-      }
+-    }
++      MTLK_DEVICE_WRITE_SYNC();
++      mtlk_raw_writel(word, dst);
++      src += sizeof(uint32);
++      dst += sizeof(uint32);
++      left -= sizeof(uint32);
++    }
++    MTLK_DEVICE_WRITE_SYNC();
++
+     return 1;
+   }
+   else {
+@@ -665,6 +684,46 @@
+ #endif
+     MTLK_ASSERT(FALSE);
+     return 0;
++  }
++}
++
++/* ZTE ZX279128S (see _mtlk_mmb_memcpy_toio_swap): when the firmware does not start, the driver reads
++ * these words of the largest image again (_mtlk_mmb_fw_sample_check). Only diagnostics. */
++#define MTLK_FW_SAMPLE_MAX  8
++static struct {
++  const volatile void __iomem *addr;
++  uint32                      written;
++} mtlk_fw_sample[MTLK_FW_SAMPLE_MAX];
++static uint32 mtlk_fw_sample_n;
++static uint32 mtlk_fw_sample_len;
++
++static __INLINE void
++_mtlk_mmb_fw_sample_take (const void *to, uint32 count)
++{
++  uint32 i;
++
++  if (count < MTLK_FW_SAMPLE_MAX * sizeof(uint32) || count <= mtlk_fw_sample_len) {
++    return;
++  }
++  mtlk_fw_sample_len = count;
++  for (i = 0; i < MTLK_FW_SAMPLE_MAX; i++) {
++    /* one word in every ninth of the image, 4-byte aligned */
++    mtlk_fw_sample[i].addr    = (const volatile void __iomem *)((const uint8 *)to +
++                                  (((count / (MTLK_FW_SAMPLE_MAX + 1)) * (i + 1)) & ~(uint32)3));
++    mtlk_fw_sample[i].written = mtlk_raw_readl(mtlk_fw_sample[i].addr);
++  }
++  mtlk_fw_sample_n = MTLK_FW_SAMPLE_MAX;
++}
++
++static __INLINE void
++_mtlk_mmb_fw_sample_check (void)
++{
++  uint32 i;
++
++  for (i = 0; i < mtlk_fw_sample_n; i++) {
++    ILOG0_DDDD("Firmware word %u at 0x%08X: after the download 0x%08X, now 0x%08X",
++               i, (uint32)(uintptr_t)mtlk_fw_sample[i].addr, mtlk_fw_sample[i].written,
++               mtlk_raw_readl(mtlk_fw_sample[i].addr));
+   }
+ }
+ 
+@@ -2935,6 +2994,7 @@
+         return MTLK_ERR_FW;
+     }
+ #undef FW_WRITE_FUNC
++    _mtlk_mmb_fw_sample_take(mem[i].start, MIN(mem[i].length, buf->size - bytes_written));
+ 
+     bytes_written += MIN(mem[i].length, buf->size - bytes_written);
+     MTLK_ASSERT(bytes_written <= buf->size);
+@@ -3976,6 +4036,8 @@
+   }
+   while( mtlk_osal_time_passed_ms(start_ts) <= timeout );
+ #endif
++
++  _mtlk_mmb_fw_sample_check();
+ 
+   ELOG_DD("Wait for CHI Magic failed: res %d, Magic 0x%08x",
+           wait_res, hw->chi_area.sBasic.u32Magic);

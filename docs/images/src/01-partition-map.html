@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1600px;height:900px;padding:56px 70px 48px;background:linear-gradient(160deg,#081830,#0B1E3A 55%,#0E2A50);
+     font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#DCE8F2;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.kicker{color:#4FD8EB;font-size:23px;letter-spacing:6px;font-weight:600;margin-bottom:12px}
+h1{font-size:48px;color:#fff;font-weight:800;line-height:1.2;margin-bottom:8px}
+h1 b{color:#E5A64F}
+.sub{color:#8FA8C0;font-size:23px;margin-bottom:28px}
+.card{background:rgba(79,216,235,.05);border:1.5px solid rgba(79,216,235,.25);border-radius:18px;padding:22px 28px}
+.ct{font-size:25px;color:#fff;font-weight:700;margin-bottom:14px}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:10px;vertical-align:-2px}
+.foot{margin-top:auto;display:flex;gap:22px;align-items:center;background:rgba(125,223,154,.08);
+      border:1.5px solid rgba(125,223,154,.35);border-radius:14px;padding:14px 24px}
+.foot.warn{background:rgba(224,122,122,.08);border-color:rgba(224,122,122,.45)}
+.foot .m{font-size:21px;color:#7DDF9A;font-weight:700;white-space:nowrap}
+.foot.warn .m{color:#E07A7A}
+.foot p{color:#8FA8C0;font-size:20px;line-height:1.5}
+.foot p b{color:#DCE8F2}
+.repo{position:absolute;bottom:14px;right:70px;color:#5A7A96;font-size:17px;font-family:Consolas,monospace}
+
+.bar{display:flex;height:104px;border-radius:14px;overflow:hidden;margin-bottom:18px;border:1.5px solid rgba(79,216,235,.25)}
+.seg{position:relative;display:flex;align-items:center;justify-content:center;border-right:2px solid #0B1E3A;flex:none}
+.bl{font-size:17px;font-weight:700;color:#081830;text-align:center;line-height:1.25;white-space:nowrap}
+.bl span{font-size:14px;font-weight:600}
+.bl.v{writing-mode:vertical-rl;transform:rotate(180deg);font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 44px;margin-bottom:18px}
+.col{display:flex;flex-direction:column}
+.lg{display:grid;grid-template-columns:26px 132px 96px 1fr 64px;align-items:center;font-size:17px;line-height:1.5;padding:1px 0}
+.lg .sz{white-space:nowrap}
+.lg b{color:#fff;font-weight:600}.lg .sz{color:#8FA8C0}.lg .wh{color:#9FB6CC}
+.lg .wr{text-align:right;font-weight:700}
+.lg .wr.a{color:#8A9BAE}.lg .wr.b{color:#7DDF9A}.lg .wr.tag{color:#E5A64F}.lg .wr.keep{color:#E07A7A}.lg .wr.data{color:#4FD8EB}
+.three{display:flex;gap:22px}
+.three .card{flex:1;padding:16px 22px}
+.three .t{font-size:22px;font-weight:700;margin-bottom:6px}
+.three .a .t{color:#8A9BAE}.three .b .t{color:#7DDF9A}.three .tag .t{color:#E5A64F}
+.three p{font-size:18px;line-height:1.5;color:#9FB6CC}
+.three p b{color:#DCE8F2;font-weight:600}
+</style></head>
+<body>
+<div class="kicker">ZXHN E2628 · 闪存分区图</div>
+<h1>128 MiB：平时启动的 <b>B 槽</b> 换成 OpenWrt，<b>A 槽</b>里的原厂留作退路</h1>
+<div class="sub">出厂时 A、B 两槽各有一份原厂系统，引导程序按版本头的序号选槽；红色和灰色的格子一个字节不写</div>
+<div class="bar"><div class="seg" style="width:11.40625px;background:#E07A7A" title="bootloader 1 MiB"></div><div class="seg" style="width:11.40625px;background:#E07A7A" title="tag 1 MiB"></div><div class="seg" style="width:11.40625px;background:#E07A7A" title="wifi 1 MiB"></div><div class="seg" style="width:22.8125px;background:#E07A7A" title="usercfg 2 MiB"></div><div class="seg" style="width:22.8125px;background:#E07A7A" title="defcfg 2 MiB"></div><div class="seg" style="width:342.1875px;background:#8A9BAE" title="slot0（A 槽） 30 MiB"><div class="bl">slot0（A 槽）<br><span>30 MiB</span></div></div><div class="seg" style="width:37.0703125px;background:#7DDF9A" title="kernel2 3.25 MiB"><div class="bl v">kernel2</div></div><div class="seg" style="width:203.88671875px;background:#7DDF9A" title="rootfs 17.875 MiB"><div class="bl">rootfs<br><span>17.875 MiB</span></div></div><div class="seg" style="width:7px;background:#E5A64F" title="slot1-header 0.125 MiB"></div><div class="seg" style="width:99.8046875px;background:#4FD8EB" title="rootfs_data 8.75 MiB"><div class="bl v">rootfs_data</div></div><div class="seg" style="width:501.875px;background:#E07A7A" title="free 44 MiB"><div class="bl">free<br><span>44 MiB</span></div></div><div class="seg" style="width:57.03125px;background:#E07A7A" title="cuInformbin 5 MiB"><div class="bl v">cuInformbin</div></div><div class="seg" style="width:57.03125px;background:#E07A7A" title="spare 5 MiB"><div class="bl v">spare</div></div><div class="seg" style="width:11.40625px;background:#E07A7A" title="cuInformconf 1 MiB"></div><div class="seg" style="width:68.4375px;background:#E07A7A" title="tail 6 MiB"><div class="bl v">tail</div></div></div>
+<div class="grid"><div class="col">
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>bootloader</b><span class="sz">1 MiB</span><span class="wh">U-Boot（含它自己的环境区）</span><span class="wr keep">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>tag</b><span class="sz">1 MiB</span><span class="wh">出厂参数，含 MAC</span><span class="wr keep">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>wifi</b><span class="sz">1 MiB</span><span class="wh">无线校准数据，每台独有</span><span class="wr keep">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>usercfg</b><span class="sz">2 MiB</span><span class="wh">原厂的用户配置</span><span class="wr keep">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>defcfg</b><span class="sz">2 MiB</span><span class="wh">原厂的默认配置</span><span class="wr keep">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#8A9BAE"></span><b>slot0（A 槽）</b><span class="sz">30 MiB</span><span class="wh">原厂系统 + 它的数据区：退路</span><span class="wr a">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#7DDF9A"></span><b>kernel2</b><span class="sz">3.25 MiB</span><span class="wh">B 槽的内核区</span><span class="wr b">写</span></div>
+  <div class="lg"><span class="sw" style="background:#7DDF9A"></span><b>rootfs</b><span class="sz">17.875 MiB</span><span class="wh">B 槽的根文件系统区</span><span class="wr b">写</span></div></div><div class="col">
+  <div class="lg"><span class="sw" style="background:#E5A64F"></span><b>slot1-header</b><span class="sz">0.125 MiB</span><span class="wh">B 槽的版本头：最后写</span><span class="wr tag">最后写</span></div>
+  <div class="lg"><span class="sw" style="background:#4FD8EB"></span><b>rootfs_data</b><span class="sz">8.75 MiB</span><span class="wh">OpenWrt 的可写层（你的设置）</span><span class="wr data">写</span></div>
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>free</b><span class="sz">44 MiB</span><span class="wh">原厂留着的空间</span><span class="wr keep">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>cuInformbin</b><span class="sz">5 MiB</span><span class="wh">联通定制组件</span><span class="wr keep">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>spare</b><span class="sz">5 MiB</span><span class="wh">原厂备用区</span><span class="wr keep">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>cuInformconf</b><span class="sz">1 MiB</span><span class="wh">联通定制组件的配置</span><span class="wr keep">只读</span></div>
+  <div class="lg"><span class="sw" style="background:#E07A7A"></span><b>tail</b><span class="sz">6 MiB</span><span class="wh">原厂留着的空间</span><span class="wr keep">只读</span></div></div></div>
+<div class="three">
+  <div class="card a"><div class="t">A 槽 · 原厂</div><p>设备树里整个只读。<b>擦掉 B 槽的版本头，引导程序就回来启动它</b>——这条路实测过一次。</p></div>
+  <div class="card b"><div class="t">B 槽 · OpenWrt</div><p>内核区 3.25 MiB + 根文件系统区 17.875 MiB，<b>后面是可写层</b>。写入后整槽回读、逐字节比对。</p></div>
+  <div class="card tag"><div class="t">版本头 · 最后写</div><p>一个 128 KiB 的块。<b>没写它之前引导程序不认 B 槽</b>：断电、重启，都进 A 槽的原厂。</p></div>
+</div>
+<div class="foot"><div class="m">从不碰</div><p>U-Boot、A 槽、出厂参数、原厂配置、<b>无线校准数据</b>。 OpenWrt 的设备树把这些分区都设成只读，哪个进程都误写不到。</p></div>
+<div class="repo">zte-e2628-openwrt · docs/flashing-tutorial.md</div>
+</body></html>

@@ -1,0 +1,105 @@
+--- a/wireless/driver/hw_mmb.c
++++ b/wireless/driver/hw_mmb.c
+@@ -3789,6 +3789,33 @@
+ #endif
+ }
+ 
++/* ZTE ZX279128S (ZXHN E2628, 2026-12-23): the firmware of this board is from 2021 (FW 6.1.2.77) and the
++ * driver's structs are those of AVM's 08.51 firmware. Before the driver parses the CHI area, every
++ * extension header the firmware wrote is printed with its offset: the layout the firmware really uses. */
++static __INLINE void
++_mtlk_mmb_chi_scan (mtlk_hw_t *hw)
++{
++  const uint32 *words = (const uint32 *)&hw->chi_area;
++  uint32        n = sizeof(hw->chi_area) / sizeof(uint32);
++  uint32        last = 0;
++  uint32        i;
++
++  for (i = 0; i < n; i++) {
++    if (words[i] != 0) {
++      last = i;
++    }
++  }
++  ILOG0_DDD("CHI area: %u bytes (%u words); the last word that is not zero is number %u",
++           n * sizeof(uint32), n, last);
++  for (i = 0; i + 2 <= last; i++) {
++    /* the magic word is also filler and data in this area: an extension header has one of the known IDs */
++    if (words[i] == HOST_EXTENSION_MAGIC && words[i + 1] <= VECTOR_AREA_RINGS_EXTENSION_ID) {
++      ILOG0_DDDD("CHI extension at word %u (byte 0x%X): ID %u, data size %u", i,
++                 (uint32)(i * sizeof(uint32)), words[i + 1], words[i + 2]);
++    }
++  }
++}
++
+ static int
+ _wave_chi_extension_parse(mtlk_hw_t *hw)
+ {
+@@ -3799,6 +3826,7 @@
+   };
+ 
+   unsigned i;
++  int      res = MTLK_ERR_OK;
+ 
+   /* Only extension vectors used in Driver are parsed */
+   struct chi_ext_entry chi_ext_tab[] = {
+@@ -3851,17 +3879,22 @@
+ 
+     if (ext_hdr->u32ExtensionMagic != HOST_EXTENSION_MAGIC) {
+       ELOG_DD("Wrong magic 0x%08X for CHI ext ID %d", ext_hdr->u32ExtensionMagic, p_chi_ext->ext_id);
+-      return MTLK_ERR_HW;
++      /* (ZXHN E2628, 2026-12-23) the loop goes on: one load on the board reports every extension whose
++       * layout differs from the driver's. The function fails as before. */
++      res = MTLK_ERR_HW;
++      continue;
+     }
+     if (ext_hdr->u32ExtensionID != p_chi_ext->ext_id) {
+       ELOG_DD("Unknown CHI ext ID %d, expecting %d", ext_hdr->u32ExtensionID, p_chi_ext->ext_id);
+-      return MTLK_ERR_HW;
++      res = MTLK_ERR_HW;
++      continue;
+     }
+     if (ext_hdr->u32ExtensionDataSize != p_chi_ext->data_size) {
+       ELOG_DDD("Wrong data size %d for CHI ext ID %d, expecting %d",
+               ext_hdr->u32ExtensionDataSize,
+               ext_hdr->u32ExtensionID, p_chi_ext->data_size);
+-      return MTLK_ERR_HW;
++      res = MTLK_ERR_HW;
++      continue;
+     }
+   }
+ 
+@@ -3875,7 +3908,7 @@
+   hw->fw_log_is_supported_ex = 0;
+ #endif /* #if (IWLWAV_RTLOG_FLAGS & RTLF_REMOTE_ENABLED) */
+ 
+-  return MTLK_ERR_OK;
++  return res;
+ }
+ 
+ 
+@@ -4020,6 +4053,7 @@
+                       sizeof(hw->chi_area));
+ 
+     _wave_hw_mem_mac_to_host32(&hw->chi_area, &hw->chi_area, sizeof(hw->chi_area));
++    _mtlk_mmb_chi_scan(hw);
+     mtlk_dump(3, &hw->chi_area, sizeof(hw->chi_area), "hw->chi_area:");
+ 
+     if (wait_res != MTLK_HW_INIT_EVT_WAIT_RES_FAILED &&
+@@ -4047,13 +4081,16 @@
+              hw->chi_area.sDebugExt.sData.u32Core_info[FW_CORE0],
+              hw->chi_area.sDebugExt.sData.u32Core_info[FW_CORE1],
+              hw->chi_area.sDebugExt.sData.u32Core_info[FW_CORE2]);
+-  } else {
++  }
++#if MAX_NUM_OF_FW_CORES > FW_CORE3
++  else {
+     ELOG_DDDD("Core info: LM0 0x%08X, LM1 0x%08X, LM2 0x%08X, UM 0x%08X",
+               hw->chi_area.sDebugExt.sData.u32Core_info[FW_CORE0],
+               hw->chi_area.sDebugExt.sData.u32Core_info[FW_CORE1],
+               hw->chi_area.sDebugExt.sData.u32Core_info[FW_CORE2],
+               hw->chi_area.sDebugExt.sData.u32Core_info[FW_CORE3]);
+   }
++#endif
+ 
+   return MTLK_ERR_HW;
+ }

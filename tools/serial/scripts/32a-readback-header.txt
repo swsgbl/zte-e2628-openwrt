@@ -1,0 +1,14 @@
+# Permanent install, fallback for step 6 (E2628-R11, 2026-12-23): only the read-back and the comparison
+# of the version header block, for a run of 32-write-header.txt that stopped after its 'nand write'
+# (U-Boot's OK was not recognised). Changes nothing; needs no flag.
+# Valid only in the same U-Boot session as the interrupted run: 0x42000000 still has to hold the
+# downloaded version-header-block.bin. After a reset do not repeat it: 'nand dump 0x3a20000' shows the
+# block; equal to the first 2048 bytes of the file (compare-nand-dump.py) is proof enough, else run 32
+# again (it erases the block first).
+# Usage:  run --script scripts\32a-readback-header.txt --timeout 600
+# Order: the tool sends bdinfo by itself before the read-back (the RAM check) - read the block back to
+# 0x44000000 - cmp.b over all 0x20000 bytes (the tool stops unless U-Boot says "Total of 131072 byte(s)
+# were the same") - the first page once more on screen.
+nand read 0x44000000 0x3a20000 0x20000
+cmp.b 0x42000000 0x44000000 0x20000
+nand dump 0x3a20000

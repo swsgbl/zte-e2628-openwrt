@@ -1,0 +1,24 @@
+# Rehearsal of the in-system upgrade, step 3 (2026-12-25; review 25, item 4): U-Boot reads the kernel area
+# of slot B that the running system (Linux) has just written - with U-Boot's own reading and error correction
+# - and compares it with the image. The tool stops unless U-Boot says "Total of 3407872 byte(s) were the same".
+# Premise: insystem-upgrade-20261225.py --stage1 ended with STAGE 1 DONE (mtd6 holds this image's kernel area,
+# written by Linux; the version header and mtd7 are as they were) and reboot-enter brought U-Boot to its prompt.
+# Needs: --expect-tftp-size 22151168 --timeout 600        (nothing is erased or written: no --allow-flash)
+# File served: slot-body.bin, 22151168 bytes, sha256 8ec66fa1f340bcfc19a25abeb71a6a2f3cbc2be16f9eab62477dd21a118a876a
+# (..\..\out\20261225an\split.txt): its first 0x340000 bytes are the kernel area of the image.
+# Order: ping - download (the tool checks the byte count) - the area read back to 0x44000000 - its first
+# 64 bytes on screen - cmp.b over all 0x340000 bytes.
+# It proves: U-Boot reads the 1664 pages Linux wrote, byte for byte like the image. It does not prove: the
+# check the bootloader makes when it starts (that is scripts\33-reset.txt, in a capture of its own), the system
+# area (stage 2), or whether bits had to be corrected while reading.
+# If the comparison fails, U-Boot writes the kernel area again: scripts\30-write-slotb-body.txt rewrites the
+# whole slot body (with --allow-flash --expect-tftp-size 22151168 --timeout 1800); the version header keeps
+# matching that body, so nothing else is written - then scripts\33-reset.txt in a capture of its own.
+# The two setenv lines live in RAM only (this tool never sends saveenv).
+setenv ipaddr 192.168.5.1
+setenv serverip 192.168.5.2
+ping 192.168.5.2
+tftp 0x42000000 slot-body.bin
+nand read 0x44000000 0x2500000 0x340000
+md 0x44000000 0x40
+cmp.b 0x42000000 0x44000000 0x340000

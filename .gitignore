@@ -1,0 +1,17 @@
+# build products and device data: never part of the repository
+*.bin
+*.uImage
+*.squashfs
+*.img
+*.apk
+*.tar
+*.tar.gz
+*.tar.zst
+tftp-root/
+# the boot-mode password the console tool stores beside itself, and its logs
+tools/serial/bootmode-pass.txt
+tools/serial/logs/
+*.log
+*.raw
+__pycache__/
+*.pyc

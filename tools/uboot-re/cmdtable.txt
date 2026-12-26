@@ -1,0 +1,88 @@
+ 0  @0x47f5d03c  base         maxargs=2 rep=1 cmd=0x47f068d4 complete=0x47f37acf
+      usage: 
+ 1  @0x47f5d058  bdinfo       maxargs=1 rep=1 cmd=0x47f036c8 complete=0x47f36ab1
+      usage: 
+ 2  @0x47f5d074  boot         maxargs=1 rep=1 cmd=0x47f03914 complete=0x47f3704d
+      usage: 
+ 3  @0x47f5d090  bootd        maxargs=1 rep=1 cmd=0x47f03914 complete=0x47f3704d
+      usage: 
+ 4  @0x47f5d0ac  bootk        maxargs=2 rep=0 cmd=0x47f10338 complete=0x47f3a6e5
+      usage: 
+ 5  @0x47f5d0c8  bootm        maxargs=16 rep=1 cmd=0x47f03ed4 complete=0x47f37075
+      usage: 
+ 6  @0x47f5d0e4  bootz        maxargs=16 rep=1 cmd=0x47f04418 complete=0x47f37023
+      usage: 
+ 7  @0x47f5d100  cmp          maxargs=4 rep=1 cmd=0x47f06778 complete=0x47f37b5e
+      usage: 
+ 8  @0x47f5d11c  coninfo      maxargs=3 rep=1 cmd=0x47f04558 complete=0x47f370ee
+      usage: 
+ 9  @0x47f5d138  cp           maxargs=4 rep=1 cmd=0x47f066f4 complete=0x47f37b8c
+      usage: 
+10  @0x47f5d154  cspboot      maxargs=1 rep=1 cmd=0x47f15b0c complete=0x47f3c4c0
+      usage: 
+11  @0x47f5d170  cspnand      maxargs=5 rep=1 cmd=0x47f14af4 complete=0x47f3c181
+      usage: 
+12  @0x47f5d18c  cspnor       maxargs=5 rep=1 cmd=0x47f14e74 complete=0x47f3c004
+      usage: 
+13  @0x47f5d1a8  cspstart     maxargs=1 rep=1 cmd=0x47f15ba0 complete=0x47f3c404
+      usage: 
+14  @0x47f5d1c4  dhcp         maxargs=3 rep=1 cmd=0x47f08644 complete=0x47f38b74
+      usage: 
+15  @0x47f5d1e0  echo         maxargs=16 rep=1 cmd=0x47f04614 complete=0x47f3711c
+      usage: 
+16  @0x47f5d1fc  fdt          maxargs=255 rep=0 cmd=0x47f049c0 complete=0x47f3767e
+      usage: 
+17  @0x47f5d218  go           maxargs=16 rep=1 cmd=0x47f03864 complete=0x47f36b37
+      usage: 
+18  @0x47f5d234  gpiotest     maxargs=8 rep=0 cmd=0x47f2dc4c complete=0x47f3f17e
+      usage: 
+19  @0x47f5d250  help         maxargs=16 rep=1 cmd=0x47f05810 complete=0x47f376bb
+      usage: 
+20  @0x47f5d26c  i2c          maxargs=6 rep=1 cmd=0x47f05894 complete=0x47f37863
+      usage: 
+21  @0x47f5d288  imxtract     maxargs=4 rep=1 cmd=0x47f08d24 complete=0x47f390d7
+      usage: 
+22  @0x47f5d2a4  itest        maxargs=4 rep=0 cmd=0x47f064c8 complete=0x47f378cd
+      usage: 
+23  @0x47f5d2c0  md           maxargs=3 rep=1 cmd=0x47f06620 complete=0x47f37bf0
+      usage: 
+24  @0x47f5d2dc  mii          maxargs=5 rep=1 cmd=0x47f06b50 complete=0x47f37e5e
+      usage: 
+25  @0x47f5d2f8  mt           maxargs=4 rep=0 cmd=0x47f2dab8 complete=0x47f3f126
+      usage: 
+26  @0x47f5d314  mtddebug     maxargs=16 rep=1 cmd=0x47f081f4 complete=0x47f388ae
+      usage: 
+27  @0x47f5d330  mtest        maxargs=5 rep=1 cmd=0x47f06914 complete=0x47f37a8a
+      usage: 
+28  @0x47f5d34c  mw           maxargs=4 rep=1 cmd=0x47f06560 complete=0x47f37bb9
+      usage: 
+29  @0x47f5d368  nand         maxargs=16 rep=1 cmd=0x47f075f0 complete=0x47f38ab8
+      usage: 
+30  @0x47f5d384  ping         maxargs=2 rep=1 cmd=0x47f08650 complete=0x47f38b3c
+      usage: 
+31  @0x47f5d3a0  printenv     maxargs=16 rep=1 cmd=0x47f087b8 complete=0x47f38e65
+      usage: À áß
+32  @0x47f5d3bc  ?            maxargs=16 rep=1 cmd=0x47f05810 complete=0x47f376a5
+      usage: 
+33  @0x47f5d3d8  reset        maxargs=1 rep=0 cmd=0x47f01a14 complete=0x47f36b1b
+      usage: 
+34  @0x47f5d3f4  run          maxargs=16 rep=1 cmd=0x47f0f5d8 complete=0x47f38d3b
+      usage: À áß
+35  @0x47f5d410  saveenv      maxargs=1 rep=0 cmd=0x47f086cc complete=0x47f38f07
+      usage: 
+36  @0x47f5d42c  setenv       maxargs=16 rep=0 cmd=0x47f08a38 complete=0x47f38da9
+      usage: À áß
+37  @0x47f5d448  sleep        maxargs=2 rep=1 cmd=0x47f072c4 complete=0x47f38381
+      usage: 
+38  @0x47f5d464  tftp         maxargs=3 rep=1 cmd=0x47f08638 complete=0x47f38bd3
+      usage: 
+39  @0x47f5d480  upgrade      maxargs=16 rep=1 cmd=0x47f15d94 complete=0x47f3c412
+      usage: 
+40  @0x47f5d49c  version      maxargs=1 rep=1 cmd=0x47f08cec complete=0x47f38f9f
+      usage: 
+41  @0x47f5d4b8  watchdog     maxargs=3 rep=0 cmd=0x47f0055c complete=0x47f3646a
+      usage: 
+42  @0x47f5d4d4  xmodem       maxargs=2 rep=0 cmd=0x47f2da3c complete=0x47f3f0dd
+      usage: 
+
+43 commands; the table runs to 0x47f5d4f0
